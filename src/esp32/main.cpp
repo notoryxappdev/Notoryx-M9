@@ -1,0 +1,112 @@
+// NOTORYX M9 firmware entry point (ESP32-S3, Arduino framework).
+//
+// Wires the hardware independent core to the M9:
+//   keyboard coprocessor -> key processor -> app controller -> framebuffer -> LCD
+//   NVS <-> contact store
+// The mesh transport is a NullTransport until native MeshCore is integrated,
+// so the status bar honestly shows OFFLINE.
+
+#include <Arduino.h>
+#include <Wire.h>
+
+#include <memory>
+
+#include "arduino_buses.h"
+#include "m9/app/controller.h"
+#include "m9/hw/keyboard_i2c.h"
+#include "m9/hw/lcd_st7789.h"
+#include "m9/hw/pins.h"
+#include "m9/hw/verification.h"
+#include "m9/input/event_queue.h"
+#include "m9/input/key_processor.h"
+#include "m9/storage/contact_store.h"
+#include "nvs_store.h"
+
+namespace {
+
+using namespace m9;
+
+esp32::NvsStore nvs;
+esp32::ArduinoLcdBus lcdBus;
+esp32::ArduinoI2cBus keyboardBus(Wire1);
+
+mesh::NullTransport transport;
+mesh::TransportAdapter meshAdapter(transport);
+data::ContactBook contacts(100);
+data::MessageHistory history(200);
+app::AppController controller(meshAdapter, contacts, history);
+
+std::unique_ptr<gfx::Framebuffer> framebuffer;
+std::unique_ptr<hw::St7789Lcd> lcd;
+std::unique_ptr<hw::I2cKeyboard> keyboard;
+input::KeyProcessor keys;
+input::RingQueue<input::RawKey, 32> rawKeys;
+
+std::size_t savedContactCount = 0;
+uint32_t lastPersistMs = 0;
+
+bool gate(const char* name, const char* const* facts, std::size_t n) {
+  const bool ok = hw::driverAllowed(facts, n);
+  Serial.printf("[m9] %s driver: %s\n", name, ok ? "enabled" : "blocked (unverified hardware facts)");
+  return ok;
+}
+
+}  // namespace
+
+void setup() {
+  Serial.begin(115200);
+  delay(50);
+  Serial.printf("[m9] %s %s\n", editionName(kEdition), kFirmwareVersion);
+
+  pinMode(pins::kPeripheralPower, OUTPUT);
+  digitalWrite(pins::kPeripheralPower, LOW);  // VEXT on (active low per reference)
+
+  if (nvs.begin()) {
+    const auto e = storage::loadContacts(contacts, nvs);
+    Serial.printf("[m9] contacts: %s (%u)\n", storage::describe(e), static_cast<unsigned>(contacts.size()));
+    savedContactCount = contacts.size();
+  } else {
+    Serial.println("[m9] NVS unavailable, running without persistence");
+  }
+
+  if (gate("LCD", hw::kLcdDriverFacts, sizeof(hw::kLcdDriverFacts) / sizeof(hw::kLcdDriverFacts[0]))) {
+    framebuffer = std::make_unique<gfx::Framebuffer>(pins::kLcdWidth, pins::kLcdHeight);
+    lcdBus.begin();
+    lcd = std::make_unique<hw::St7789Lcd>(lcdBus);
+    lcd->begin();
+  }
+
+  if (gate("keyboard", hw::kKeyboardDriverFacts,
+           sizeof(hw::kKeyboardDriverFacts) / sizeof(hw::kKeyboardDriverFacts[0]))) {
+    keyboardBus.begin(pins::kKeyboardSda, pins::kKeyboardScl);
+    keyboard = std::make_unique<hw::I2cKeyboard>(keyboardBus);
+  }
+}
+
+void loop() {
+  if (keyboard) {
+    input::RawKey raw;
+    while (keyboard->poll(raw)) rawKeys.push(raw);
+  }
+  input::RawKey raw;
+  while (rawKeys.pop(raw)) {
+    if (auto ev = keys.process(raw)) controller.handleKey(*ev);
+  }
+
+  controller.tick(millis() / 1000);
+
+  if (framebuffer && lcd && controller.needsRedraw()) {
+    controller.render(*framebuffer);
+    lcd->present(*framebuffer);
+    controller.drawn();
+  }
+
+  // Persist contacts when the set changes, at most every 30 seconds.
+  const uint32_t now = millis();
+  if (contacts.size() != savedContactCount && now - lastPersistMs > 30000) {
+    if (storage::saveContacts(contacts, nvs)) savedContactCount = contacts.size();
+    lastPersistMs = now;
+  }
+
+  delay(10);
+}
