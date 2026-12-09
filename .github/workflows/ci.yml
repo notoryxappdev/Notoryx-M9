@@ -45,9 +45,24 @@ jobs:
         run: pip install "platformio==6.1.16"
       - name: Build ${{ matrix.env }}
         run: pio run -e ${{ matrix.env }}
+      - name: Package images
+        # app.bin   : application only, flash at 0x10000
+        # factory.bin: bootloader + partitions + boot_app0 + app, flash at 0x0
+        run: |
+          B=.pio/build/${{ matrix.env }}
+          OUT=dist/${{ matrix.env }}
+          mkdir -p "$OUT"
+          BOOT_APP0=$(find ~/.platformio/packages/framework-arduinoespressif32 -name boot_app0.bin | head -1)
+          ESPTOOL=$(find ~/.platformio/packages/tool-esptoolpy -name esptool.py | head -1)
+          python "$ESPTOOL" --chip esp32s3 merge_bin -o "$OUT/factory.bin" \
+            --flash_mode qio --flash_freq 80m --flash_size 16MB \
+            0x0 "$B/bootloader.bin" 0x8000 "$B/partitions.bin" \
+            0xe000 "$BOOT_APP0" 0x10000 "$B/firmware.bin"
+          cp "$B/firmware.bin" "$OUT/app.bin"
+          ls -l "$OUT"
       - name: Upload firmware
         uses: actions/upload-artifact@v4
         with:
           name: notoryx-m9-${{ matrix.env }}
-          path: .pio/build/${{ matrix.env }}/firmware.bin
+          path: dist/${{ matrix.env }}/
           if-no-files-found: error
