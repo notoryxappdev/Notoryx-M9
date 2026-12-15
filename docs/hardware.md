@@ -47,11 +47,11 @@ Source: the ThinkNode M9 variant in MeshCore (`variants/thinknode_m9`).
 
 These block a release build from enabling the matching driver.
 
-1. **Keyboard coprocessor address** (`kbd.address`). Assumed `0x5F`. Needs an
-   I2C scan on a real unit.
-2. **Keyboard protocol** (`kbd.protocol`). Assumed one byte per key press,
-   `0x00` when idle, arrows as `0xB4` to `0xB7`. Needs a logic analyzer
-   capture. All protocol details are isolated in `decodeKeyboardByte()`.
+1. **Keyboard coprocessor address** (`kbd.address`). The code assumes `0x5F`,
+   which is **probably wrong**: see "Keyboard findings" below.
+2. **Keyboard protocol** (`kbd.protocol`). The code does a plain one byte
+   read. Meshtastic selects a register first, so this is **probably wrong**
+   too. All decoding is isolated in `decodeKeyboardByte()`.
 3. **Key legends** for the Fn layer. The current mapping is a placeholder.
 4. **LCD init sequence** (`lcd.init`). Generic ST7789 sequence with
    inversion on and landscape MADCTL `0x60`. Rotation and inversion need a
@@ -61,3 +61,21 @@ These block a release build from enabling the matching driver.
 
 When a fact is confirmed, change its status in `verification.h` and record
 the evidence here.
+
+## Keyboard findings
+
+Source: Meshtastic's ThinkNode M9 support, commit `2c64d7eca7e2`, read on
+2026-12-14. Not checked on a physical unit and not applied to the driver yet.
+
+- The coprocessor is an STC8H at I2C `0x6C` on board V1 and `0x6D` on V2.
+- GPIO 12 idles low and rises when a key is pressed.
+- The key code is read from register `0x01`. Meshtastic's header and comments
+  say `0x05`, but its code reads `0x01`. Check this first on a real unit.
+- Writing a big endian millisecond value to register `0x03` sets the long
+  press time (Meshtastic uses 700).
+- Printable keys arrive as ASCII. Arrows are `0xB4` left, `0xB5` up, `0xB6`
+  down, `0xB7` right; `0x0D` enter, `0x08` delete.
+- Special keys: `0x81` mute, `0x82` home, `0x83` time, `0x84` flashlight and
+  GPS, `0x85` FM, `0x86` FM long press, `0x87` preset, `0x88` invalid, `0x89`
+  delete long press.
+- The GPS enable pin (GPIO 11) is active low on V1 and active high on V2.

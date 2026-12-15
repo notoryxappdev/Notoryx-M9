@@ -43,7 +43,7 @@ Where development resumes, in order:
 
 ## MeshCore integration
 
-- [ ] Select and pin a MeshCore revision
+- [ ] Select and pin a MeshCore revision (proposed in [meshcore.md](meshcore.md))
 - [ ] Review upstream licensing
 - [ ] Native MeshCore protocol
 - [ ] Radio connected to MeshCore
