@@ -31,26 +31,32 @@ class FakeTransport final : public m9::mesh::ITransport {
   }
 };
 
-class FakeI2cBus final : public m9::hal::II2CBus {
+// Models the M9 keyboard coprocessor. The key register keeps the last key
+// until the next press, which is the worst case the driver must handle.
+class FakeKeyboardChip final : public m9::hal::II2CBus {
  public:
-  std::deque<std::uint8_t> bytes;
+  explicit FakeKeyboardChip(std::uint8_t address) : address_(address) {}
+  std::uint8_t key = 0;
+  std::uint8_t keyRegister = 0x01;
+  std::vector<std::uint8_t> written;
   bool fail = false;
-  std::uint8_t lastAddress = 0;
+  int reads = 0;
 
-  bool read(std::uint8_t address, std::uint8_t* buffer, std::size_t len) override {
-    lastAddress = address;
-    if (fail) return false;
-    for (std::size_t i = 0; i < len; ++i) {
-      if (bytes.empty()) {
-        buffer[i] = 0;
-      } else {
-        buffer[i] = bytes.front();
-        bytes.pop_front();
-      }
-    }
+  bool read(std::uint8_t, std::uint8_t*, std::size_t) override { return false; }
+  bool write(std::uint8_t address, const std::uint8_t* data, std::size_t len) override {
+    if (fail || address != address_) return false;
+    written.assign(data, data + len);
     return true;
   }
-  bool write(std::uint8_t, const std::uint8_t*, std::size_t) override { return !fail; }
+  bool readRegister(std::uint8_t address, std::uint8_t reg, std::uint8_t* buffer, std::size_t len) override {
+    ++reads;
+    if (fail || address != address_ || len != 1) return false;
+    buffer[0] = reg == keyRegister ? key : 0;
+    return true;
+  }
+
+ private:
+  std::uint8_t address_;
 };
 
 class RecordingDisplayBus final : public m9::hal::IDisplayBus {

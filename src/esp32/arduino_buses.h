@@ -30,6 +30,14 @@ class ArduinoI2cBus final : public hal::II2CBus {
     return wire_.endTransmission() == 0;
   }
 
+  bool readRegister(std::uint8_t address, std::uint8_t reg, std::uint8_t* buffer,
+                    std::size_t len) override {
+    wire_.beginTransmission(address);
+    wire_.write(reg);
+    if (wire_.endTransmission(false) != 0) return false;  // repeated start
+    return read(address, buffer, len);
+  }
+
  private:
   TwoWire& wire_;
 };
