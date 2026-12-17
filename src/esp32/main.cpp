@@ -44,6 +44,18 @@ input::RingQueue<input::RawKey, 32> rawKeys;
 
 std::size_t savedContactCount = 0;
 uint32_t lastPersistMs = 0;
+uint32_t lastKeyboardProbeMs = 0;
+
+// Set on each rising edge of the keyboard INT line.
+volatile bool keyboardEdge = false;
+void IRAM_ATTR onKeyboardInt() { keyboardEdge = true; }
+
+void probeKeyboard() {
+  lastKeyboardProbeMs = millis();
+  if (keyboard->begin()) {
+    Serial.printf("[m9] keyboard found at 0x%02X\n", keyboard->address());
+  }
+}
 
 bool gate(const char* name, const char* const* facts, std::size_t n) {
   const bool ok = hw::driverAllowed(facts, n);
@@ -80,13 +92,29 @@ void setup() {
            sizeof(hw::kKeyboardDriverFacts) / sizeof(hw::kKeyboardDriverFacts[0]))) {
     keyboardBus.begin(pins::kKeyboardSda, pins::kKeyboardScl);
     keyboard = std::make_unique<hw::I2cKeyboard>(keyboardBus);
+    pinMode(pins::kKeyboardInt, INPUT);
+    attachInterrupt(digitalPinToInterrupt(pins::kKeyboardInt), onKeyboardInt, RISING);
+    probeKeyboard();
+    if (!keyboard->ready()) Serial.println("[m9] keyboard not answering, will keep trying");
   }
 }
 
 void loop() {
   if (keyboard) {
+    if (!keyboard->ready() && millis() - lastKeyboardProbeMs > 1000) probeKeyboard();
+    if (keyboardEdge) {
+      keyboardEdge = false;  // clear first, so a press during the read is kept
+      keyboard->notifyKeyPress();
+    }
     input::RawKey raw;
-    while (keyboard->poll(raw)) rawKeys.push(raw);
+    const uint32_t before = keyboard->keysRead();
+    if (keyboard->poll(raw)) rawKeys.push(raw);
+#if defined(M9_ALLOW_UNVERIFIED_HW) && M9_ALLOW_UNVERIFIED_HW
+    // Bring up only: shows every code, including ones the decoder ignores.
+    if (keyboard->keysRead() != before) Serial.printf("[m9] key code 0x%02X\n", keyboard->lastCode());
+#else
+    (void)before;
+#endif
   }
   input::RawKey raw;
   while (rawKeys.pop(raw)) {

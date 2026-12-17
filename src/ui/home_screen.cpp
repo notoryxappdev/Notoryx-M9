@@ -95,7 +95,7 @@ void drawList(gfx::Framebuffer& fb, const StatusModel& status, const ListScreenM
       row.y += kRowHeight;
     }
   }
-  drawFooter(fb, "ENTER open   ESC back");
+  drawFooter(fb, "ENTER open   HOME back");
 }
 
 void drawCompose(gfx::Framebuffer& fb, const StatusModel& status, const std::string& to,
@@ -126,7 +126,7 @@ void drawCompose(gfx::Framebuffer& fb, const StatusModel& status, const std::str
   const std::string left = std::to_string(remaining) + " left";
   fb.drawText(box.right() - gfx::Framebuffer::textWidth(left), box.bottom() + 4, left, role::kTextMuted);
   if (!notice.empty()) fb.drawText(kPadding, box.bottom() + 4, fitText(notice, box.w / 2), role::kText);
-  drawFooter(fb, "ENTER send   ESC back");
+  drawFooter(fb, "ENTER send   HOME back");
 }
 
 }  // namespace m9::ui

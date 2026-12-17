@@ -48,7 +48,7 @@ TEST(palette_matches_blackout_spec) {
 TEST(verification_gate_blocks_unverified) {
   const char* lcd[] = {"lcd.pins", "lcd.geometry"};
   CHECK(hw::driverAllowed(lcd, 2, false));
-  const char* kbd[] = {"kbd.bus", "kbd.address"};
+  const char* kbd[] = {"kbd.bus", "kbd.protocol"};
   CHECK(!hw::driverAllowed(kbd, 2, false));
   CHECK(hw::driverAllowed(kbd, 2, true));
   const char* typo[] = {"lcd.pinz"};

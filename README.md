@@ -18,13 +18,13 @@ interface with the NOTORYX **BLACKOUT** interface and comes in two editions:
 
 ## What works today
 
-Everything below is covered by the host test suite (45 tests, run in CI for
+Everything below is covered by the host test suite (48 tests, run in CI for
 both editions):
 
 - BLACKOUT palette and screens: home, messages, conversation, compose,
   contacts, channels, settings, diagnostics (Pro), about
 - Screen navigation and menus, with Pro only screens left out of Core
-- Keyboard pipeline: I2C reader, byte decoder, event queue, Shift and Fn
+- Keyboard pipeline: STC8H driver, byte decoder, event queue, Shift and Fn
   layers with one shot and lock
 - Message composition with a cursor, and validation (UTF-8, control
   characters, 160 byte limit)
@@ -45,7 +45,7 @@ both editions):
 - Native MeshCore on the LR1110 radio (the device build uses a transport
   that is always offline, so it never pretends to send)
 - GPS, battery monitoring, microSD, Bluetooth, buzzer
-- Confirmation of the keyboard coprocessor address and protocol, and of the
+- Confirmation of the keyboard coprocessor protocol, and of the
   LCD init sequence, on a real unit
 - Physical device testing and any release
 

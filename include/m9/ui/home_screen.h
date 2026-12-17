@@ -22,7 +22,7 @@ struct StatusModel {
 // Status bar shared by every screen.
 void drawStatusBar(gfx::Framebuffer& fb, const StatusModel& status);
 
-// Footer with key hints, for example "ENTER open  ESC back".
+// Footer with key hints, for example "ENTER open  HOME back".
 void drawFooter(gfx::Framebuffer& fb, const std::string& hints);
 
 // Home: wordmark plus the main menu.
