@@ -26,6 +26,10 @@ inline const char* describe(SendStatus s) {
   return "unknown";
 }
 
+inline std::size_t maxTextBytes(const Conversation& c) {
+  return c.isChannel ? kMaxChannelTextBytes : kMaxTextBytes;
+}
+
 inline bool hasDestination(const Conversation& c) { return c.isChannel || !c.peer.isZero(); }
 
 // The radio being offline is not a reason to refuse: the message waits in

@@ -44,6 +44,10 @@ inline constexpr HardwareFact kFacts[] = {
      "Meshtastic reads 0x01 but its comments say 0x05; check on a unit"},
     {"lora.pins", "LR1110: CS 39, RST 45, BUSY 41, IRQ 42", FactStatus::FromReference,
      "MeshCore platformio.ini for ThinkNode_M9"},
+    {"lora.rf", "LR1110 RF switch on DIO5/DIO6, TCXO 3.3 V on DIO3, 22 dBm", FactStatus::FromReference,
+     "MeshCore variants/thinknode_m9/target.cpp"},
+    {"lora.stack", "MeshCore sends and receives on this unit's radio", FactStatus::Unverified,
+     "Not yet run on a physical M9"},
     {"gps.pins", "L76K GPS: TX 3, RX 2, EN 11 (active low)", FactStatus::FromReference,
      "MeshCore variant"},
     {"battery.adc", "Battery voltage on GPIO 13", FactStatus::FromReference,
@@ -83,5 +87,6 @@ inline bool driverAllowed(const char* const* factIds, std::size_t count,
 inline constexpr const char* kLcdDriverFacts[] = {"lcd.pins", "lcd.geometry", "lcd.backlight",
                                                   "lcd.init"};
 inline constexpr const char* kKeyboardDriverFacts[] = {"kbd.bus", "kbd.address", "kbd.protocol"};
+inline constexpr const char* kRadioDriverFacts[] = {"lora.pins", "lora.rf", "lora.stack"};
 
 }  // namespace m9::hw

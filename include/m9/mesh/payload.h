@@ -14,6 +14,14 @@ namespace m9::mesh {
 
 inline constexpr std::size_t kMaxTextBytes = 160;
 
+// The device's mesh name: "NOTORYX-" and 8 hex digits of its public key.
+inline constexpr const char* kNodeNamePrefix = "NOTORYX-";
+inline constexpr std::size_t kNodeNameBytes = 16;
+// MeshCore sends channel text as "<name>: <text>" within kMaxTextBytes and
+// cuts anything longer, so channel messages have less room.
+inline constexpr std::size_t kChannelPrefixBytes = kNodeNameBytes + 2;
+inline constexpr std::size_t kMaxChannelTextBytes = kMaxTextBytes - kChannelPrefixBytes;
+
 enum class PayloadError : std::uint8_t {
   Ok,
   Empty,
@@ -56,8 +64,8 @@ inline std::size_t utf8SequenceLength(std::string_view s, std::size_t i) {
   return len;
 }
 
-inline PayloadError validateText(std::string_view text) {
-  if (text.size() > kMaxTextBytes) return PayloadError::TooLong;
+inline PayloadError validateText(std::string_view text, std::size_t maxBytes = kMaxTextBytes) {
+  if (text.size() > maxBytes) return PayloadError::TooLong;
   bool sawVisible = false;
   for (std::size_t i = 0; i < text.size();) {
     const auto b = static_cast<std::uint8_t>(text[i]);

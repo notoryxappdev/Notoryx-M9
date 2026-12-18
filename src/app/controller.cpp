@@ -64,6 +64,13 @@ void AppController::handleList(const input::KeyEvent& e) {
     case ScreenId::Messages: openConversation(history_.conversations()[selection_]); break;
     case ScreenId::Contacts: openConversation(mesh::Conversation::direct(contacts_.all()[selection_].id)); break;
     case ScreenId::Channels: openConversation(mesh::Conversation::onChannel(kPublicChannel)); break;
+    case ScreenId::Settings:
+      if (selection_ == kSettingsRegionRow) {
+        region_ = mesh::nextRegion(region_);
+        regionChanged_ = true;
+        notice_ = std::string("Region: ") + mesh::regionName(region_);
+      }
+      break;
     default: break;
   }
 }
@@ -105,6 +112,7 @@ void AppController::send() {
 
 void AppController::openConversation(const mesh::Conversation& c) {
   conversation_ = c;
+  composer_.setLimit(mesh::maxTextBytes(c));
   history_.markRead(c);
   if (nav_.current() != ScreenId::Conversation) nav_.push(ScreenId::Conversation);
   selection_ = 0;
@@ -124,6 +132,11 @@ bool AppController::tick(std::uint32_t nowSeconds) {
     entry.read = nav_.current() == ScreenId::Conversation && conversation_ == msg.from;
     history_.add(entry);
     if (!msg.from.isChannel) contacts_.upsert(msg.from.peer, "", entry.timestamp);
+    changed = true;
+  }
+  mesh::DiscoveredContact found;
+  while (mesh_.receiveContact(found)) {
+    contacts_.upsert(found.id, found.name, found.lastHeard != 0 ? found.lastHeard : nowSeconds);
     changed = true;
   }
   const std::size_t before = mesh_.pending();
@@ -162,10 +175,11 @@ std::vector<std::string> AppController::listRows() const {
       rows.push_back("Public");
       break;
     case ScreenId::Settings:
-      rows = {"Display brightness", "Radio region (not set)", "Device name"};
+      rows = {"Display brightness", std::string("Radio region: ") + mesh::regionName(region_), "Device name"};
       break;
     case ScreenId::Diagnostics:
       rows = {"Mesh: " + std::string(mesh_.online() ? "online" : "offline"),
+              std::string("Region: ") + mesh::regionName(region_),
               "Queued sends: " + std::to_string(mesh_.pending()),
               "Sent this session: " + std::to_string(mesh_.totalSent()),
               "Stored messages: " + std::to_string(history_.size())};

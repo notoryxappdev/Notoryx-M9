@@ -24,7 +24,7 @@ class TransportAdapter {
   };
 
   Result queue(const Conversation& to, std::string_view text) {
-    const SendStatus s = checkSend(to, validateText(text), !outbox_.full());
+    const SendStatus s = checkSend(to, validateText(text, maxTextBytes(to)), !outbox_.full());
     if (s != SendStatus::Queued) return Result{s, 0};
     OutgoingMessage msg;
     msg.to = to;
@@ -50,6 +50,7 @@ class TransportAdapter {
   }
 
   bool receive(IncomingMessage& out) { return transport_.poll(out); }
+  bool receiveContact(DiscoveredContact& out) { return transport_.pollContact(out); }
 
   std::size_t pending() const { return outbox_.size(); }
   bool online() const { return transport_.ready(); }

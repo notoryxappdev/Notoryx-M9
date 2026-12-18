@@ -4,7 +4,8 @@ Where development resumes, in order:
 
 1. Flash a `_dev` build to a bench M9 and confirm the open hardware facts in
    [hardware.md](hardware.md)
-2. Implement native MeshCore on the LR1110 behind `mesh::ITransport`
+2. Test MeshCore on the bench M9: adverts, Public channel and direct
+   messages against a second MeshCore device
 3. First physically tested Core alpha
 4. Pro features
 
@@ -17,7 +18,7 @@ Where development resumes, in order:
 - [ ] Confirm Shift, Fn and symbol key legends
 - [x] LCD controller driver (init sequence unverified, gated)
 - [x] Display brightness and backlight control
-- [ ] LoRa radio driver
+- [x] LoRa radio driver (MeshCore LR1110 wrapper, untested, gated)
 - [ ] GPS/GNSS support
 - [ ] Battery monitoring and charging indicators
 - [ ] microSD support
@@ -43,18 +44,18 @@ Where development resumes, in order:
 
 ## MeshCore integration
 
-- [ ] Select and pin a MeshCore revision (proposed in [meshcore.md](meshcore.md))
-- [ ] Review upstream licensing
-- [ ] Native MeshCore protocol
-- [ ] Radio connected to MeshCore
-- [ ] Direct messages
-- [ ] Channel messages
-- [ ] Contact discovery (adverts)
+- [x] Select and pin a MeshCore revision ([meshcore.md](meshcore.md))
+- [x] Review upstream licensing ([THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md))
+- [x] Native MeshCore protocol (builds; untested on hardware)
+- [x] Radio connected to MeshCore (untested on hardware)
+- [x] Direct messages (untested on hardware)
+- [x] Channel messages, Public only (untested on hardware)
+- [x] Contact discovery (adverts; untested on hardware)
 - [ ] Message acknowledgments
 - [ ] Retry handling
 - [ ] Repeater discovery
 - [ ] Network configuration
-- [ ] Regional radio settings
+- [x] Regional radio settings (USA/Canada, EU/UK)
 - [ ] Encryption and interoperability checks
 
 ## Persistent data and reliability
