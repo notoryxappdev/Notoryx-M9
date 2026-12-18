@@ -16,6 +16,7 @@ class FakeTransport final : public m9::mesh::ITransport {
   bool acceptSends = true;
   std::vector<m9::mesh::OutgoingMessage> sent;
   std::deque<m9::mesh::IncomingMessage> inbox;
+  std::deque<m9::mesh::DiscoveredContact> heard;
 
   bool ready() const override { return online; }
   bool send(const m9::mesh::OutgoingMessage& m) override {
@@ -27,6 +28,12 @@ class FakeTransport final : public m9::mesh::ITransport {
     if (inbox.empty()) return false;
     out = inbox.front();
     inbox.pop_front();
+    return true;
+  }
+  bool pollContact(m9::mesh::DiscoveredContact& out) override {
+    if (heard.empty()) return false;
+    out = heard.front();
+    heard.pop_front();
     return true;
   }
 };

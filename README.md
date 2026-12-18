@@ -12,14 +12,14 @@ interface with the NOTORYX **BLACKOUT** interface and comes in two editions:
 ![BLACKOUT home screen concept](docs/images/blackout-home.svg)
 
 > **Status: pre-alpha.** The application core is built and tested on a
-> computer. It has **not** been flashed to a physical M9 yet, the native
-> MeshCore radio integration is not done, and the keyboard protocol is
-> unconfirmed. Do not flash this to a device you rely on.
+> computer. It has **not** been flashed to a physical M9 yet. MeshCore is
+> built in but has never sent or received a packet on real hardware, and the
+> keyboard protocol is unconfirmed. Do not flash this to a device you rely on.
 
 ## What works today
 
-Everything below is covered by the host test suite (48 tests, run in CI for
-both editions):
+Everything below is covered by the host test suite (56 tests, run in CI for
+both editions), unless it says device build:
 
 - BLACKOUT palette and screens: home, messages, conversation, compose,
   contacts, channels, settings, diagnostics (Pro), about
@@ -27,7 +27,7 @@ both editions):
 - Keyboard pipeline: STC8H driver, byte decoder, event queue, Shift and Fn
   layers with one shot and lock
 - Message composition with a cursor, and validation (UTF-8, control
-  characters, 160 byte limit)
+  characters, 160 byte limit, 142 on channels to leave room for the sender)
 - Send queue that holds messages while the mesh is offline and sends them
   when it comes back
 - Incoming messages go into a bounded history with unread counts; unknown
@@ -37,13 +37,21 @@ both editions):
 - RGB565 framebuffer with dirty region tracking and an ST7789 driver that
   only sends what changed
 - ESP32 NVS storage backend
+- Radio region setting (Settings > Radio region): not set, USA/Canada or
+  EU/UK. The radio stays off until a region is chosen
+- Contacts announced on the mesh are added with their names
+- Device build: MeshCore (pinned to `companion-v1.19.0`) on the LR1110, with
+  the Public channel, direct messages, adverts and an identity kept in NVS.
+  Compiles; untested on hardware, so only `_dev` builds turn the radio on
 - A hardware verification gate: release builds refuse to start any driver
   that depends on an unverified hardware fact
 
 ## What is not done
 
-- Native MeshCore on the LR1110 radio (the device build uses a transport
-  that is always offline, so it never pretends to send)
+- Testing MeshCore on a real M9: sending, receiving, region changes
+- Delivery confirmations and send failure reports in the UI
+- Saving MeshCore's contact table (routes) across restarts; NOTORYX's own
+  contact list is saved
 - GPS, battery monitoring, microSD, Bluetooth, buzzer
 - Confirmation of the keyboard coprocessor protocol, and of the
   LCD init sequence, on a real unit
@@ -127,3 +135,4 @@ neutrals.
 - Elecrow ThinkNode M9 hardware repository:
   <https://github.com/Elecrow-RD/ThinkNode_M9_Communication_Terminal_with_Full_Keyboard_2.4inch_LCD>
 - MeshCore: <https://meshcore.io>
+- Third party licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)

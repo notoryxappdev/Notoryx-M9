@@ -22,6 +22,11 @@ class Composer {
     return true;
   }
 
+  // Room depends on the destination (see mesh::maxTextBytes). Text already
+  // longer than a new limit is kept; sending it is refused as too long.
+  void setLimit(std::size_t maxBytes) { max_ = maxBytes; }
+  std::size_t limit() const { return max_; }
+
   bool backspace() {
     if (cursor_ == 0) return false;
     text_.erase(text_.begin() + static_cast<std::ptrdiff_t>(cursor_ - 1));
@@ -53,8 +58,8 @@ class Composer {
 
   const std::string& text() const { return text_; }
   std::size_t cursor() const { return cursor_; }
-  std::size_t remaining() const { return max_ - text_.size(); }
-  bool canSend() const { return mesh::validateText(text_) == mesh::PayloadError::Ok; }
+  std::size_t remaining() const { return text_.size() < max_ ? max_ - text_.size() : 0; }
+  bool canSend() const { return mesh::validateText(text_, max_) == mesh::PayloadError::Ok; }
 
  private:
   std::size_t max_;

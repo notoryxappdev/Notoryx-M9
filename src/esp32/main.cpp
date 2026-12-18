@@ -2,9 +2,10 @@
 //
 // Wires the hardware independent core to the M9:
 //   keyboard coprocessor -> key processor -> app controller -> framebuffer -> LCD
-//   NVS <-> contact store
-// The mesh transport is a NullTransport until native MeshCore is integrated,
-// so the status bar honestly shows OFFLINE.
+//   NVS <-> contact store, radio region
+//   LR1110 radio <-> MeshCore <-> mesh transport adapter
+// The radio starts only when its driver gate allows it and a region has been
+// chosen in Settings; until then the status bar shows OFFLINE.
 
 #include <Arduino.h>
 #include <Wire.h>
@@ -20,6 +21,7 @@
 #include "m9/input/event_queue.h"
 #include "m9/input/key_processor.h"
 #include "m9/storage/contact_store.h"
+#include "meshcore_transport.h"
 #include "nvs_store.h"
 
 namespace {
@@ -30,8 +32,9 @@ esp32::NvsStore nvs;
 esp32::ArduinoLcdBus lcdBus;
 esp32::ArduinoI2cBus keyboardBus(Wire1);
 
-mesh::NullTransport transport;
-mesh::TransportAdapter meshAdapter(transport);
+esp32::MeshCoreTransport transport(nvs);
+m9::mesh::TransportAdapter meshAdapter(transport);
+bool radioAllowed = false;
 data::ContactBook contacts(100);
 data::MessageHistory history(200);
 app::AppController controller(meshAdapter, contacts, history);
@@ -54,6 +57,18 @@ void probeKeyboard() {
   lastKeyboardProbeMs = millis();
   if (keyboard->begin()) {
     Serial.printf("[m9] keyboard found at 0x%02X\n", keyboard->address());
+  }
+}
+
+void startRadio(m9::mesh::Region region) {
+  if (!radioAllowed) return;
+  if (region == m9::mesh::Region::Unset) {
+    transport.stop();
+    Serial.println("[m9] radio off: no region chosen (Settings > Radio region)");
+    return;
+  }
+  if (transport.begin(region)) {
+    Serial.printf("[m9] radio on: %s, %s\n", m9::mesh::regionName(region), transport.name().c_str());
   }
 }
 
@@ -81,6 +96,11 @@ void setup() {
     Serial.println("[m9] NVS unavailable, running without persistence");
   }
 
+  {
+    std::vector<std::uint8_t> bytes;
+    if (nvs.get(m9::mesh::kRegionKey, bytes)) controller.setRegion(m9::mesh::decodeRegion(bytes));
+  }
+
   if (gate("LCD", hw::kLcdDriverFacts, sizeof(hw::kLcdDriverFacts) / sizeof(hw::kLcdDriverFacts[0]))) {
     framebuffer = std::make_unique<gfx::Framebuffer>(pins::kLcdWidth, pins::kLcdHeight);
     lcdBus.begin();
@@ -97,6 +117,9 @@ void setup() {
     probeKeyboard();
     if (!keyboard->ready()) Serial.println("[m9] keyboard not answering, will keep trying");
   }
+
+  radioAllowed = gate("radio", hw::kRadioDriverFacts, sizeof(hw::kRadioDriverFacts) / sizeof(hw::kRadioDriverFacts[0]));
+  startRadio(controller.region());
 }
 
 void loop() {
@@ -119,6 +142,13 @@ void loop() {
   input::RawKey raw;
   while (rawKeys.pop(raw)) {
     if (auto ev = keys.process(raw)) controller.handleKey(*ev);
+  }
+
+  transport.loop();
+  m9::mesh::Region region;
+  if (controller.takeRegionChange(region)) {
+    nvs.put(m9::mesh::kRegionKey, m9::mesh::encodeRegion(region));
+    startRadio(region);
   }
 
   controller.tick(millis() / 1000);

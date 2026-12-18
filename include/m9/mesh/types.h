@@ -49,4 +49,11 @@ struct IncomingMessage {
   std::int8_t snr = 0;
 };
 
+// A node heard announcing itself on the mesh.
+struct DiscoveredContact {
+  ContactId id;
+  std::string name;
+  std::uint32_t lastHeard = 0;
+};
+
 }  // namespace m9::mesh

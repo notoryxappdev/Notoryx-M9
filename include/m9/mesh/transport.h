@@ -1,9 +1,11 @@
 #pragma once
 // Mesh communication transport interface.
 //
-// The native MeshCore integration will implement ITransport on top of the
-// LR1110 radio. Until then the device build uses NullTransport, which never
-// reports ready, so nothing pretends to send.
+// The device build implements ITransport with MeshCore on the LR1110 radio
+// (src/esp32/meshcore_transport.h). NullTransport never reports ready, so
+// nothing pretends to send; it is used when the radio is off.
+
+#include <string>
 
 #include "m9/mesh/types.h"
 
@@ -18,6 +20,11 @@ class ITransport {
   virtual bool send(const OutgoingMessage& msg) = 0;
   // Returns true and fills `out` when a message has arrived.
   virtual bool poll(IncomingMessage& out) = 0;
+  // Returns true and fills `out` when the mesh has announced a contact.
+  virtual bool pollContact(DiscoveredContact& out) {
+    (void)out;
+    return false;
+  }
 };
 
 class NullTransport final : public ITransport {

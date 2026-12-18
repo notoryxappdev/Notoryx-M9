@@ -13,6 +13,7 @@
 #include "m9/edition.h"
 #include "m9/gfx/framebuffer.h"
 #include "m9/input/key_event.h"
+#include "m9/mesh/region.h"
 #include "m9/mesh/transport_adapter.h"
 #include "m9/ui/composer.h"
 #include "m9/ui/menu.h"
@@ -24,6 +25,7 @@ class AppController {
  public:
   static constexpr std::size_t kHomeMenuPage = 5;
   static constexpr std::uint8_t kPublicChannel = 0;
+  static constexpr std::size_t kSettingsRegionRow = 1;
 
   AppController(mesh::TransportAdapter& mesh, data::ContactBook& contacts, data::MessageHistory& history,
                 Edition edition = kEdition);
@@ -44,6 +46,21 @@ class AppController {
   const std::string& notice() const { return notice_; }
   std::size_t selection() const { return selection_; }
   const ui::Menu& menu() const { return menu_; }
+
+  // Radio region. setRegion is for the value loaded at start up; a change
+  // made in Settings is reported once through takeRegionChange so the
+  // device can save it and retune the radio.
+  mesh::Region region() const { return region_; }
+  void setRegion(mesh::Region r) {
+    region_ = r;
+    redraw_ = true;
+  }
+  bool takeRegionChange(mesh::Region& out) {
+    if (!regionChanged_) return false;
+    regionChanged_ = false;
+    out = region_;
+    return true;
+  }
 
   bool needsRedraw() const { return redraw_; }
   void drawn() { redraw_ = false; }
@@ -69,12 +86,14 @@ class AppController {
   Edition edition_;
   ui::Navigator nav_;
   ui::Menu menu_;
-  ui::Composer composer_;
+  ui::Composer composer_{mesh::maxTextBytes(mesh::Conversation::onChannel(kPublicChannel))};
   mesh::Conversation conversation_ = mesh::Conversation::onChannel(kPublicChannel);
   std::size_t selection_ = 0;
   std::string notice_;
   std::uint32_t now_ = 0;
   int battery_ = -1;
+  mesh::Region region_ = mesh::Region::Unset;
+  bool regionChanged_ = false;
   bool redraw_ = true;
 };
 
