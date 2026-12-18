@@ -39,6 +39,6 @@ constexpr const char* editionShortName(Edition e) {
   return e == Edition::Pro ? "PRO" : "CORE";
 }
 
-inline constexpr const char* kFirmwareVersion = "0.1.0-test.1";
+inline constexpr const char* kFirmwareVersion = "0.1.0-test.2";
 
 }  // namespace m9
